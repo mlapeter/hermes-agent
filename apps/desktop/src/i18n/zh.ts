@@ -3285,6 +3285,7 @@ export const zhOverrides = {
     },
     deliveryLabels: {
       local: '此桌面',
+      inbox: '收件箱',
       telegram: 'Telegram',
       discord: 'Discord',
       slack: 'Slack',
