@@ -189,6 +189,8 @@ export interface SessionSourceFilter {
   /** For the sidebar, which groups chats by machine: a chat two saved connections both reach is a
    *  row of each. Without it the desktop app lists every chat once. */
   perConnection?: boolean
+  /** One-shot, kanban and tool runs too; the server leaves them out of an unfiltered list. */
+  includeInternal?: boolean
 }
 
 export async function listAllProfileSessions(
@@ -211,6 +213,7 @@ export async function listAllProfileSessions(
     : ''
 
   const perConnectionParam = filter.perConnection ? '&per_connection=1' : ''
+  const internalParam = filter.includeInternal ? '&include_internal=1' : ''
 
   const result = await hermesApi<PaginatedSessions>({
     ...(filter.connectionId
@@ -218,7 +221,7 @@ export async function listAllProfileSessions(
       : listProfileScoped(profile)),
     path:
       `/api/profiles/sessions?limit=${limit}&offset=${Math.max(0, offset)}&min_messages=${Math.max(0, minMessages)}` +
-      `&archived=${archived}&order=${order}&profile=${encodeURIComponent(profile)}${sourceParam}${sourcesParam}${excludeParam}${perConnectionParam}`,
+      `&archived=${archived}&order=${order}&profile=${encodeURIComponent(profile)}${sourceParam}${sourcesParam}${excludeParam}${perConnectionParam}${internalParam}`,
     timeoutMs: filter.connectionId ? OTHER_MACHINE_LIST_TIMEOUT_MS : SESSION_LIST_REQUEST_TIMEOUT_MS
   })
 
