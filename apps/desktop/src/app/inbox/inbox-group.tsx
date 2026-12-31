@@ -107,7 +107,7 @@ function OlderResults({ foldKey, jobName, older, ...row }: OlderResultsProps) {
           <ul className="flex flex-col" id={listId} ref={listRef}>
             {shown.map(item => (
               <li data-inbox-key={item.key} key={item.key}>
-                <InboxRowCard {...row} item={item} />
+                <InboxRowCard {...row} compact item={item} />
               </li>
             ))}
           </ul>
