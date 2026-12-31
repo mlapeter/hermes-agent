@@ -2255,6 +2255,7 @@
     "inbox.emptyTitle",
     "inbox.loadFailed",
     "inbox.loading",
+    "inbox.markAllReadFailed",
     "inbox.markReadFailed",
     "inbox.newResultsBody",
     "inbox.newResultsTitle",
