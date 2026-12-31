@@ -37,7 +37,9 @@ import { PageSearchShell } from '../page-search-shell'
 import { PageHeader } from '../redesign/page-header'
 import { CRON_ROUTE } from '../routes'
 
+import { InboxCaughtUp, InboxFilterTabs } from './inbox-filter'
 import { InboxRowCard } from './inbox-row'
+import { useInboxFilter } from './use-inbox-filter'
 
 type InboxRun = Pick<
   SessionInfo,
@@ -129,6 +131,8 @@ export function InboxView(props: InboxViewProps) {
   }
 
   const portal = usePortalShell()
+  const filtered = useInboxFilter(items)
+  const rows = portal ? filtered : items
 
   const refreshControl = (
     <Tip label={refreshing ? copy.refreshing : copy.refresh}>
@@ -169,10 +173,12 @@ export function InboxView(props: InboxViewProps) {
           title={copy.emptyTitle}
         />
       </div>
+    ) : rows.length === 0 ? (
+      <InboxCaughtUp />
     ) : (
       <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
         <ul className="mx-auto flex max-w-3xl flex-col gap-2 px-3 pt-1 pb-3">
-          {items.map(item => (
+          {rows.map(item => (
             <li key={item.key}>
               <InboxRowCard
                 agentLabel={labels.get(item.profile) ?? profileLabel({ name: item.profile })}
@@ -195,6 +201,7 @@ export function InboxView(props: InboxViewProps) {
           <PageHeader
             actions={refreshControl}
             description={items.length === 0 ? undefined : copy.emptyDesc}
+            tabs={items.length === 0 ? undefined : <InboxFilterTabs />}
             title={copy.title}
           />
           <div className="inbox-body">{body}</div>

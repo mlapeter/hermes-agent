@@ -6,8 +6,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { HermesConnection } from '@/global'
 import { I18nProvider } from '@/i18n'
 import * as Gateway from '@/store/gateway'
-import { _resetInboxForTests } from '@/store/inbox'
-import { $profiles, $showAllProfiles } from '@/store/profile'
+import { $inboxItems, _resetInboxForTests, markInboxItemRead, refreshInbox } from '@/store/inbox'
+import { $activeGatewayProfile, $profiles, $showAllProfiles } from '@/store/profile'
 import {
   $connection,
   $sessionResumeRequest,
@@ -23,6 +23,8 @@ import type { ProfileInfo } from '@/types/hermes'
 import { InboxNavBadge } from '../chat/sidebar/inbox-nav-badge'
 import { CRON_ROUTE } from '../routes'
 
+import { $inboxUnreadOnly } from './use-inbox-filter'
+
 import { InboxView } from './index'
 
 // The gateway answers `inbox.list` with nothing filed by default; individual tests may override.
@@ -36,6 +38,7 @@ afterEach(() => {
   cleanup()
   providePortalPresentation(atom(false))
   $shellChoice.set(null)
+  $inboxUnreadOnly.set(false)
   _resetInboxForTests()
   vi.mocked(Gateway.requestGatewayForAgent).mockResolvedValue({ items: [], unread_count: 0 })
 })
@@ -218,5 +221,84 @@ it("classic All Profiles leaves another agent's open tab alone when its same-id 
     $showAllProfiles.set(false)
     $profiles.set([])
     $connection.set(null)
+  }
+})
+
+const result = (id: string, unread: boolean) => ({
+  delivered_at: 1_800_000_000,
+  job_id: id,
+  job_name: id,
+  preview: '',
+  running: false,
+  session_id: id,
+  unread
+})
+
+const listed = () => {
+  const names = $inboxItems.get().map(row => row.job_name)
+
+  return screen
+    .queryAllByRole('button')
+    .filter(el => el.dataset.slot === 'row-button')
+    .map(el => names.find(name => el.textContent?.includes(name)))
+}
+
+it('lists only unread results under Unread, keeps one that is read until the page is left, and remembers the choice', async () => {
+  // PageTabs scrolls the pressed tab into view; jsdom has no layout.
+  Element.prototype.scrollIntoView ??= () => {}
+  let items = [result('first', true), result('second', false), result('third', true)]
+  vi.mocked(Gateway.requestGatewayForAgent).mockImplementation(async (_, __, method) =>
+    method === 'inbox.list' ? { items, unread_count: items.filter(row => row.unread).length } : {}
+  )
+  await renderInbox(true)
+  expect(listed()).toEqual(['first', 'second', 'third'])
+  fireEvent.click(screen.getByRole('tab', { name: 'Unread, 2' }))
+  expect(listed()).toEqual(['first', 'third'])
+
+  await act(async () => markInboxItemRead($inboxItems.get()[0]))
+  expect(screen.getByRole('tab', { name: 'Unread, 1' })).toBeTruthy()
+  expect(listed()).toEqual(['first', 'third'])
+
+  items = items.map(row => ({ ...row, unread: row.job_name === 'third' }))
+  cleanup()
+  await renderInbox(true)
+  expect(listed()).toEqual(['third'])
+
+  // Classic has no switch, so it never hides anything.
+  cleanup()
+  await renderInbox(false)
+  expect(listed()).toEqual(['first', 'second', 'third'])
+})
+
+it('drops kept rows on another agent, and leads back to All when nothing is unread', async () => {
+  let seen = false
+  vi.mocked(Gateway.requestGatewayForAgent).mockImplementation(async (_, profile, method) =>
+    method === 'inbox.list' && profile !== 'empty'
+      ? { items: [result('only', !seen)], unread_count: seen ? 0 : 1 }
+      : { items: [], unread_count: 0 }
+  )
+  const show = async (profile: string) => {
+    await act(async () => $activeGatewayProfile.set(profile))
+    await act(async () => refreshInbox())
+  }
+  $inboxUnreadOnly.set(true)
+  try {
+    await renderInbox(true)
+    await act(async () => markInboxItemRead($inboxItems.get()[0]))
+    seen = true
+    expect(listed()).toEqual(['only'])
+
+    // An agent with no results has nothing to switch between; back on the first, the read row is gone.
+    await show('empty')
+    expect(screen.queryByRole('tab')).toBeNull()
+    await show('default')
+    expect(listed()).toEqual([])
+    expect(screen.getByText("You're all caught up")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all results' }))
+    expect(listed()).toEqual(['only'])
+    expect($inboxUnreadOnly.get()).toBe(false)
+  } finally {
+    $activeGatewayProfile.set('default')
   }
 })
