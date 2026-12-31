@@ -5,24 +5,61 @@ wait ends. Only the TUI registered such a hook, so on Telegram / Slack / WhatsAp
 timer ran out kept live buttons and the user never learned the command did NOT run. The turn
 runner registers the hook here right after the prompt was delivered.
 
+A card answered anywhere but on its own buttons (a typed ``/approve``, Desktop) or withdrawn by a stop
+had the same fault; ``watch_card`` retires it.
+
 Best-effort by design: a failed notice is logged at debug — the approval already resolved as
 "no", and nothing here may block the agent thread.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
 from typing import Any, Callable, Optional
 
+from agent.async_utils import safe_schedule_threadsafe
 from agent.i18n import t
 from gateway.platforms.base import fit_prefix
 from gateway.platforms.base_exec_approval import (
-    approval_kind_of, approval_timeout_seconds, is_prose_kind, ea_default_reason_text, ea_reason_label_text, ea_t,
+    WATCHED_REQUESTS, ExecApprovalPrompt, approval_expired_text, approval_kind_of, approval_timeout_seconds, is_prose_kind, ea_default_reason_text, ea_reason_label_text, ea_t,
     format_approval_timed_out_notice, with_approval_kind)
 
 logger = logging.getLogger(__name__)
+
+_CARD_EDIT_RETRY_DELAYS_S = (5.0, 30.0)  # a busy chat's flood limit outlasts one attempt
+
+
+def watch_card(adapter, prompt: ExecApprovalPrompt, chat_id: str, message_id: Optional[str],
+               claim: Callable[[], Any]) -> None:
+    """Retire a delivered button card once its request ends without a tap. ``claim`` takes the card from the
+    button handler: falsy when a tap already has it, and that tap draws the outcome. Runs on the adapter's
+    loop. A timeout is left to ``register_timeout_notice``, which names the window that passed."""
+    from approval import gate
+
+    request_id, loop = prompt.request_id, asyncio.get_running_loop()
+    with gate._lock:
+        entry = gate._entry_for_request(prompt.session_key, request_id)
+    if entry is None or not request_id or not message_id:
+        return
+
+    async def retire(reason: str) -> None:
+        notice = approval_expired_text("platform.shared.approval_expired", request_id=request_id)
+        WATCHED_REQUESTS.pop(request_id, None)
+        if reason == "timeout" or not claim():
+            return
+        flagged = "" if is_prose_kind() else prompt.description
+        for delay in (*_CARD_EDIT_RETRY_DELAYS_S, None):
+            if await _edit_card(adapter, chat_id, message_id, notice, prompt.command, flagged) or delay is None:
+                return
+            await asyncio.sleep(delay)
+
+    WATCHED_REQUESTS[request_id] = entry
+    if not gate.observe_gateway_settle(prompt.session_key, request_id, lambda reason: safe_schedule_threadsafe(
+            with_approval_kind(prompt.kind, retire(reason)), loop, logger=logger)):
+        WATCHED_REQUESTS.pop(request_id, None)
 
 
 def register_timeout_notice(

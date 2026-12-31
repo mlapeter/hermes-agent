@@ -24,7 +24,7 @@ import re
 from contextlib import contextmanager
 from dataclasses import dataclass
 from contextvars import ContextVar
-from typing import Any, Awaitable, Iterator, Optional, TypeVar
+from typing import Any, Awaitable, Callable, Iterator, Optional, TypeVar
 
 from agent.i18n import t
 
@@ -169,10 +169,23 @@ class ExecApprovalPrompt:
     def choices(self) -> list[str]:
         return [choice for _, choice, _ in self.actions]
 
+    def watch(self, adapter: Any, chat_id: str, message_id: Optional[str], claim: Callable[[], Any]) -> None:
+        """After delivery, on the adapter's loop: retire this card once its request ends without a tap."""
+        from gateway.run_turn_runner_approval_settle import watch_card  # health: allow PLC0415 -- it imports this module
 
-def approval_expired_text(key: str, **kwargs: Any) -> str:
+        watch_card(adapter, self, chat_id, message_id, claim)
+
+
+# request_id -> the pending approval behind a live card (``ExecApprovalPrompt.watch``).
+WATCHED_REQUESTS: dict[str, Any] = {}
+
+
+def approval_expired_text(key: str, *, request_id: Optional[str] = None, **kwargs: Any) -> str:
     """``t(key)`` (a platform's "expired: the command was not run"), or the kind-neutral expiry line on a
-    schedule card, which ran no command."""
+    schedule card, which ran no command. When ``request_id`` was answered elsewhere: that answer."""
+    entry = WATCHED_REQUESTS.get(request_id or "")
+    if entry is not None and entry.result is not None and not entry.cancelled:
+        return t(f"platform.telegram.approval.resolved_{entry.result}")
     return t("gateway.approval_expired") if is_prose_kind() else t(key, **kwargs)
 
 
