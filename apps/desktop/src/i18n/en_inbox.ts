@@ -11,6 +11,7 @@ export const enInbox: InboxCopy = {
   running: 'Running',
   unread: 'Unread',
   noPreview: 'Finished without a response.',
+  rowActions: (name: string) => `Actions for ${name}`,
   refresh: 'Refresh',
   refreshing: 'Refreshing…',
   markReadFailed: 'Could not mark the result as read',

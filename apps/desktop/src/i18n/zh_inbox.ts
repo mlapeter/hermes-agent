@@ -10,6 +10,7 @@ export const zhInbox: InboxCopy = {
   running: '运行中',
   unread: '未读',
   noPreview: '已完成，但没有回复。',
+  rowActions: (name: string) => `${name} 的操作`,
   refresh: '刷新',
   refreshing: '正在刷新…',
   markReadFailed: '无法将结果标记为已读',

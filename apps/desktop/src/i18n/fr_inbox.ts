@@ -11,6 +11,7 @@ export const frInbox: InboxCopy = {
   running: 'En cours',
   unread: 'Non lu',
   noPreview: 'Terminée sans réponse.',
+  rowActions: (name: string) => `Actions pour ${name}`,
   refresh: 'Actualiser',
   refreshing: 'Actualisation…',
   markReadFailed: 'Impossible de marquer le résultat comme lu',

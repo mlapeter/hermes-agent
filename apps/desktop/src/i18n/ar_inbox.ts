@@ -11,6 +11,7 @@ export const arInbox: InboxCopy = {
   running: 'قيد التشغيل',
   unread: 'غير مقروءة',
   noPreview: 'انتهت دون رد.',
+  rowActions: (name: string) => `إجراءات ${name}`,
   refresh: 'تحديث',
   refreshing: 'جارٍ التحديث…',
   markReadFailed: 'تعذّر تعليم النتيجة كمقروءة',

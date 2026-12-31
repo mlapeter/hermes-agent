@@ -11,6 +11,7 @@ export const deInbox: InboxCopy = {
   running: 'Läuft',
   unread: 'Ungelesen',
   noPreview: 'Ohne Antwort beendet.',
+  rowActions: (name: string) => `Aktionen für ${name}`,
   refresh: 'Aktualisieren',
   refreshing: 'Wird aktualisiert…',
   markReadFailed: 'Ergebnis konnte nicht als gelesen markiert werden',

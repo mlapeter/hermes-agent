@@ -11,6 +11,7 @@ export const esInbox: InboxCopy = {
   running: 'En curso',
   unread: 'Sin leer',
   noPreview: 'Terminó sin respuesta.',
+  rowActions: (name: string) => `Acciones para ${name}`,
   refresh: 'Actualizar',
   refreshing: 'Actualizando…',
   markReadFailed: 'No se pudo marcar el resultado como leído',

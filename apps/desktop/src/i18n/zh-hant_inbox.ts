@@ -10,6 +10,7 @@ export const zhHantInbox: InboxCopy = {
   running: '執行中',
   unread: '未讀',
   noPreview: '已完成，但沒有回覆。',
+  rowActions: (name: string) => `${name} 的操作`,
   refresh: '重新整理',
   refreshing: '正在重新整理…',
   markReadFailed: '無法將結果標記為已讀',
