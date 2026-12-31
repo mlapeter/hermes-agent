@@ -3039,6 +3039,7 @@
     "onboarding.waitingAuthorize",
     "pageDescriptions.agent",
     "pageDescriptions.behavior",
+    "pageDescriptions.inbox",
     "pageDescriptions.library",
     "pageDescriptions.mainModel",
     "pageDescriptions.projectsDiscovery",

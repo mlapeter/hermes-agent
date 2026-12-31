@@ -14,6 +14,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { MINUTE } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { $onlyAgent } from '@/store/ask-hermes'
 import {
   $inboxItems,
   $inboxLoaded,
@@ -81,6 +82,7 @@ export function InboxView(props: InboxViewProps) {
   const items = useStore($inboxItems)
   const loaded = useStore($inboxLoaded)
   const loadError = useStore($inboxLoadError)
+  const onlyAgent = useStore($onlyAgent)
   const labels = new Map(useStore($profiles).map(profile => [profile.name, profileLabel(profile)]))
   const now = useMinuteClock()
   const [refreshing, setRefreshing] = useState(false)
@@ -129,6 +131,8 @@ export function InboxView(props: InboxViewProps) {
   }
 
   const portal = usePortalShell()
+  // The name says nothing once it is known to be the only agent on any machine. Classic always keeps it.
+  const showAgent = !portal || !onlyAgent
 
   const refreshControl = (
     <Tip label={refreshing ? copy.refreshing : copy.refresh}>
@@ -170,12 +174,12 @@ export function InboxView(props: InboxViewProps) {
         />
       </div>
     ) : (
-      <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
+      <div className="inbox-list h-full overflow-y-auto [scrollbar-gutter:stable]">
         <ul className="mx-auto flex max-w-3xl flex-col gap-2 px-3 pt-1 pb-3">
           {items.map(item => (
             <li key={item.key}>
               <InboxRowCard
-                agentLabel={labels.get(item.profile) ?? profileLabel({ name: item.profile })}
+                agentLabel={showAgent ? (labels.get(item.profile) ?? profileLabel({ name: item.profile })) : undefined}
                 item={item}
                 now={now}
                 onOpen={open}
@@ -194,7 +198,7 @@ export function InboxView(props: InboxViewProps) {
         <div className="inbox-stage page-stage">
           <PageHeader
             actions={refreshControl}
-            description={items.length === 0 ? undefined : copy.emptyDesc}
+            description={items.length === 0 ? undefined : t.pageDescriptions.inbox}
             title={copy.title}
           />
           <div className="inbox-body">{body}</div>
