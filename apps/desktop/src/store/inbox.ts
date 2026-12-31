@@ -18,6 +18,7 @@ import { atom, batch } from 'nanostores'
 import { INBOX_ROUTE } from '@/app/routes'
 import { translateNow } from '@/i18n'
 import { isMissingRpcMethod } from '@/lib/gateway-rpc'
+import { sameList, sameShallow } from '@/lib/same-props'
 import { changeNoticeConnectionMatches, normalizeChangeProfile } from '@/store/change-notice-keys'
 import { $connectionsRegistry, sshRemoteProfile } from '@/store/connection-registry-state'
 import { $activeConnectionId } from '@/store/connections'
@@ -178,9 +179,14 @@ function publish(): void {
   const loaded = pages.size > 0
   const lists = [...pages.values()]
   const empty = lists.every(page => !page.items.length)
+  const items = lists.flatMap(page => page.items).sort((a, b) => b.delivered_at - a.delivered_at)
 
   batch(() => {
-    $inboxItems.set(lists.flatMap(page => page.items).sort((a, b) => b.delivered_at - a.delivered_at))
+    // `commit` keeps unchanged rows, so an unchanged answer is the same list: tell nobody.
+    if (!sameList($inboxItems.get(), items)) {
+      $inboxItems.set(items)
+    }
+
     $inboxUnreadCount.set(lists.reduce((sum, page) => sum + page.unreadCount, 0))
     // An agent still loading or failing transiently says nothing about support.
     if (loaded || scope?.profiles.every(profile => unsupported.has(profile))) {
@@ -255,6 +261,7 @@ function commit(connectionId: null | string, profile: string, response: InboxLis
   const previous = pages.get(profile)
   const pendingWrites = previous?.pendingWrites ?? new Map<string, { unread: boolean }>()
   const settled = previous?.settled ?? new Set<string>()
+  const known = new Map(previous?.items.map(row => [row.key, row]))
   const fresh: InboxRow[] = []
   let unreadCount = response.unread_count ?? response.items.filter(item => item.unread).length
 
@@ -269,7 +276,9 @@ function commit(connectionId: null | string, profile: string, response: InboxLis
       pendingWrites.delete(key)
     }
 
-    const row = { ...item, connectionId, key, profile, unread }
+    const next = { ...item, connectionId, key, profile, unread }
+    const before = known.get(key)
+    const row = before && sameShallow(before, next) ? before : next
 
     if (!row.running && !settled.has(key)) {
       settled.add(key)
