@@ -37,7 +37,9 @@ import { PageSearchShell } from '../page-search-shell'
 import { PageHeader } from '../redesign/page-header'
 import { CRON_ROUTE } from '../routes'
 
-import { InboxRowCard } from './inbox-row'
+import { InboxGroupCard } from './inbox-group'
+import { groupInboxResults } from './inbox-groups'
+import { InboxList } from './inbox-list'
 
 type InboxRun = Pick<
   SessionInfo,
@@ -129,6 +131,8 @@ export function InboxView(props: InboxViewProps) {
   }
 
   const portal = usePortalShell()
+  // Classic keeps the flat list.
+  const groups = portal ? groupInboxResults(items) : items.map(item => ({ key: item.key, results: [item] }))
 
   const refreshControl = (
     <Tip label={refreshing ? copy.refreshing : copy.refresh}>
@@ -171,18 +175,18 @@ export function InboxView(props: InboxViewProps) {
       </div>
     ) : (
       <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
-        <ul className="mx-auto flex max-w-3xl flex-col gap-2 px-3 pt-1 pb-3">
-          {items.map(item => (
-            <li key={item.key}>
-              <InboxRowCard
-                agentLabel={labels.get(item.profile) ?? profileLabel({ name: item.profile })}
-                item={item}
+        <InboxList>
+          {groups.map(group => (
+            <li key={group.key}>
+              <InboxGroupCard
+                agentLabel={labels.get(group.results[0].profile) ?? profileLabel({ name: group.results[0].profile })}
+                group={group}
                 now={now}
                 onOpen={open}
               />
             </li>
           ))}
-        </ul>
+        </InboxList>
       </div>
     )
 

@@ -5,7 +5,7 @@ import { relativeTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import type { InboxRow } from '@/store/inbox'
 
-interface InboxRowCardProps {
+export interface InboxRowCardProps {
   item: InboxRow
   /** The agent that ran the routine. */
   agentLabel: string

@@ -11,6 +11,11 @@ export interface InboxCopy {
   /** Chip on a run the scheduler is still executing. */
   running: string
   unread: string
+  /** The line under a routine's newest result: how many older ones are folded below it, */
+  earlierResults: (count: number) => string
+  /** and how many of those failed or still run (`unreadCount` says how many are unread). */
+  failedCount: (count: number) => string
+  runningCount: (count: number) => string
   /** Stand-in when a run finished without response text. */
   noPreview: string
   refresh: string
