@@ -27,6 +27,7 @@ import { $profiles, profileLabel } from '@/store/profile'
 import { forgetSessionOwnerHintsForSession, requestSessionResume } from '@/store/session'
 import { canOpenSessionOwner } from '@/store/session-owner-open'
 import { sessionOwnerRouteFromRow } from '@/store/session-request-router'
+import { sessionTileDelegate } from '@/store/session-states'
 import { usePortalShell } from '@/store/shell-variant'
 import type { SessionInfo } from '@/types/hermes'
 
@@ -36,6 +37,7 @@ import { openSession, type OpenSessionIntent } from '../open-session'
 import { PageSearchShell } from '../page-search-shell'
 import { PageHeader } from '../redesign/page-header'
 import { CRON_ROUTE } from '../routes'
+import { resolveStoredSession } from '../session/hooks/use-session-actions/utils'
 
 import { InboxRowCard } from './inbox-row'
 
@@ -128,6 +130,20 @@ export function InboxView(props: InboxViewProps) {
     }
   }
 
+  /** The sidebar's own archive, on the whole stored row, so Undo and the archived list have all of it. */
+  const archive = async (item: InboxRow) => {
+    const session = await resolveStoredSession(item.session_id, sessionOwnerRouteFromRow(inboxRun(item)))
+
+    if (!session) {
+      notifyError(new Error(item.job_name), t.desktop.archiveFailed)
+
+      return
+    }
+
+    // The idle sweep may have archived it already: that verb restores a row that says so.
+    await sessionTileDelegate()?.archiveSession(item.session_id, { ...session, archived: false })
+  }
+
   const portal = usePortalShell()
 
   const refreshControl = (
@@ -178,6 +194,7 @@ export function InboxView(props: InboxViewProps) {
                 agentLabel={labels.get(item.profile) ?? profileLabel({ name: item.profile })}
                 item={item}
                 now={now}
+                onArchive={archive}
                 onOpen={open}
               />
             </li>
