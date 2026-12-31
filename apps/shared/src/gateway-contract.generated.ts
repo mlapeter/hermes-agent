@@ -5784,6 +5784,7 @@ export interface InboxItem {
   preview: string
   unread: boolean
   running: boolean
+  failed?: boolean | null
 }
 export interface InboxReadParams {
   profile?: string | null
