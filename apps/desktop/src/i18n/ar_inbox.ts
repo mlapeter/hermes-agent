@@ -15,5 +15,6 @@ export const arInbox: InboxCopy = {
   refreshing: 'جارٍ التحديث…',
   markReadFailed: 'تعذّر تعليم النتيجة كمقروءة',
   newResultsTitle: (count: number) => `${count} نتائج جديدة للمهام المجدولة`,
-  newResultsBody: 'افتح صندوق الوارد لقراءتها.'
+  newResultsBody: 'افتح صندوق الوارد لقراءتها.',
+  resultGone: 'لم تعد هذه النتيجة في صندوق الوارد.'
 }

@@ -15,5 +15,6 @@ export const esInbox: InboxCopy = {
   refreshing: 'Actualizando…',
   markReadFailed: 'No se pudo marcar el resultado como leído',
   newResultsTitle: (count: number) => `${count} resultados nuevos de tareas programadas`,
-  newResultsBody: 'Abre la bandeja de entrada para leerlos.'
+  newResultsBody: 'Abre la bandeja de entrada para leerlos.',
+  resultGone: 'Este resultado ya no está en la bandeja de entrada.'
 }

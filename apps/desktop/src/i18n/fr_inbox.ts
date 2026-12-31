@@ -15,5 +15,6 @@ export const frInbox: InboxCopy = {
   refreshing: 'Actualisation…',
   markReadFailed: 'Impossible de marquer le résultat comme lu',
   newResultsTitle: (count: number) => `${count} nouveaux résultats de tâches planifiées`,
-  newResultsBody: 'Ouvrez la boîte de réception pour les lire.'
+  newResultsBody: 'Ouvrez la boîte de réception pour les lire.',
+  resultGone: "Ce résultat n'est plus dans la boîte de réception."
 }

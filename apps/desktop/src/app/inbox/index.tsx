@@ -21,46 +21,21 @@ import {
   $inboxLoaded,
   $inboxLoadError,
   type InboxRow,
-  markInboxItemRead,
   refreshInbox
 } from '@/store/inbox'
-import { notifyError } from '@/store/notifications'
 import { $profiles, profileLabel } from '@/store/profile'
-import { forgetSessionOwnerHintsForSession, requestSessionResume } from '@/store/session'
-import { canOpenSessionOwner } from '@/store/session-owner-open'
-import { sessionOwnerRouteFromRow } from '@/store/session-request-router'
 import { usePortalShell } from '@/store/shell-variant'
-import type { SessionInfo } from '@/types/hermes'
 
-import { openCronRun } from '../cron/open-cron-run'
 import { useRefreshHotkey } from '../hooks/use-refresh-hotkey'
-import { openSession } from '../open-session'
 import { PageSearchShell } from '../page-search-shell'
 import { PageHeader } from '../redesign/page-header'
 import { CRON_ROUTE } from '../routes'
 
-type InboxRun = Pick<
-  SessionInfo,
-  'connection_id' | 'ended_at' | 'id' | 'last_active' | 'profile' | 'scheduler_owned' | 'source'
->
+import { openInboxItem, useInboxAlertTarget } from './open-inbox-item'
+
+export { inboxRun } from './open-inbox-item'
 
 type InboxViewProps = React.ComponentProps<'section'>
-
-/** The SessionInfo-shaped row `openCronRun` judges. A finished item is closed
- *  (writable: the first reply continues it). A running item is open and NOT
- *  scheduler-owned, which `isResumableCronRun` reads as view-only: the server
- *  converts only a finished item, so a live composer would just fail on send. */
-export function inboxRun(item: InboxRow): InboxRun {
-  return {
-    connection_id: item.connectionId ?? undefined,
-    ended_at: item.running ? null : item.delivered_at,
-    id: item.session_id,
-    last_active: item.delivered_at,
-    profile: item.profile,
-    scheduler_owned: false,
-    source: 'cron'
-  }
-}
 
 function useMinuteClock(): number {
   const [now, setNow] = useState(() => Date.now())
@@ -96,6 +71,7 @@ export function InboxView(props: InboxViewProps) {
   }
 
   useRefreshHotkey(() => void refresh())
+  useInboxAlertTarget(navigate)
 
   useEffect(() => {
     void refreshInbox()
@@ -106,26 +82,7 @@ export function InboxView(props: InboxViewProps) {
       return
     }
 
-    const run = inboxRun(item)
-    const ownerRoute = sessionOwnerRouteFromRow(run)
-
-    // Reject an already-open twin before changing its write gate, resume hint or watermark.
-    if (!canOpenSessionOwner(run.id, ownerRoute)) {
-      return
-    }
-
-    openCronRun(run, id => {
-      if (!ownerRoute) {
-        forgetSessionOwnerHintsForSession(id)
-      }
-
-      requestSessionResume(id, ownerRoute)
-      openSession(id, navigate, 'in-place', { ownerRoute, workspaceMode: 'sessions' })
-    })
-
-    if (item.unread) {
-      markInboxItemRead(item).catch(error => notifyError(error, copy.markReadFailed))
-    }
+    openInboxItem(item, navigate)
   }
 
   const portal = usePortalShell()
